@@ -1,1 +1,1 @@
-https://writing-organic-rebates-beer.trycloudflare.com
+https://api.trycloudflare.com
