@@ -1,1 +1,1 @@
-https://consequently-implemented-attended-arrive.trycloudflare.com
+https://api.trycloudflare.com
