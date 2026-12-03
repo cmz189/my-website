@@ -1,1 +1,1 @@
-https://greeting-promoting-generous-park.trycloudflare.com
+https://api.trycloudflare.com
