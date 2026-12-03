@@ -1,1 +1,1 @@
-https://axis-lab-side-seed.trycloudflare.com
+https://api.trycloudflare.com
