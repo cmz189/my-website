@@ -1,1 +1,1 @@
-https://belongs-tulsa-expo-unlike.trycloudflare.com
+https://api.trycloudflare.com
