@@ -1,1 +1,1 @@
-https://harper-future-albany-nickname.trycloudflare.com
+https://api.trycloudflare.com
