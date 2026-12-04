@@ -1,1 +1,1 @@
-https://api.trycloudflare.com
+https://commerce-goal-sail-slim.trycloudflare.com
