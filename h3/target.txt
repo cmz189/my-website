@@ -1,1 +1,1 @@
-https://mountain-sin-premiere-proceed.trycloudflare.com
+https://api.trycloudflare.com
