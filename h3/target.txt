@@ -1,1 +1,1 @@
-https://turner-transcripts-models-participant.trycloudflare.com
+https://api.trycloudflare.com
