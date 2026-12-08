@@ -121,7 +121,8 @@
         enter.href = url;
         enter.removeAttribute('aria-disabled');
         for (const module of modules) {
-          module.href = url + '/open/' + module.dataset.view;
+          // A first-time tunnel consent page can discard the query string. Browsers retain the fragment.
+          module.href = url + '/login?view=' + module.dataset.view + '#' + module.dataset.view;
           module.removeAttribute('aria-disabled');
         }
         state.textContent = '线路在线 · 请选择下方功能';
