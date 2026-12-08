@@ -81,7 +81,7 @@
   </footer>
 </div>
 <script>
-  var baked = "https://list-joshua-compiled-illustration.trycloudflare.com";
+  var baked = "https://71b618d32c9b6536-123-139-42-212.serveousercontent.com";
   var live = '';
   function setEnter(u) {
     var a = document.getElementById('enter');
@@ -107,7 +107,7 @@
       var r = await fetch('https://raw.githubusercontent.com/cmz189/my-website/gh-pages/h3/target.txt?t=' + Date.now(), { cache: 'no-store' });
       if (r.ok) {
         var u = String((await r.text()) || '').trim();
-        if (u.indexOf('https://') === 0 && u.indexOf('.trycloudflare.com') > -1 && candidates.indexOf(u) < 0) candidates.unshift(u);
+        if (u.indexOf('https://') === 0 && (u.indexOf('.trycloudflare.com') > -1 || u.indexOf('.serveousercontent.com') > -1) && candidates.indexOf(u) < 0) candidates.unshift(u);
       }
     } catch (e) { /* ignore */ }
     for (var i = 0; i < candidates.length; i++) {
@@ -123,4 +123,4 @@
 </script>
 </body>
 </html>
-<!-- target: https://list-joshua-compiled-illustration.trycloudflare.com -->
+<!-- target: https://71b618d32c9b6536-123-139-42-212.serveousercontent.com -->
