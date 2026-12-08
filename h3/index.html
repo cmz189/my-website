@@ -36,7 +36,8 @@
     border-radius:99px;background:linear-gradient(135deg,#f5e2bd,var(--gold) 55%,var(--gold2));
     color:#151007;text-decoration:none;font-weight:800;font-size:14px;letter-spacing:.04em;
     box-shadow:0 14px 40px -18px rgba(232,197,131,.75);transition:transform .2s,box-shadow .2s}
-  .btn:hover{transform:translateY(-2px);box-shadow:0 20px 48px -18px rgba(232,197,131,.9)}
+  .btn[href]:hover{transform:translateY(-2px);box-shadow:0 20px 48px -18px rgba(232,197,131,.9)}
+  .btn[aria-disabled="true"]{opacity:.58;cursor:default}
   #state{font-size:12px;color:var(--dim);line-height:1.6}
   .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:44px}
   .cell{border:1px solid var(--line);border-radius:16px;padding:18px 16px;
@@ -65,8 +66,8 @@
     <h1>把一句想法，<br /><span>变成能发的短视频。</span></h1>
     <p class="sub">不会写提示词、不会拆爆款、各平台语法又不一样——把这三件事，放进同一个工作台里解决。</p>
     <div class="cta">
-      <a class="btn" id="enter" href="#">进入工作台</a>
-      <span id="state">正在检查线路…</span>
+      <a class="btn" id="enter" role="link" aria-disabled="true">进入工作台</a>
+      <span id="state" role="status">正在检查线路…</span>
     </div>
     <div class="grid">
       <article class="cell"><em>01 · PROMPT</em><b>提示词工坊</b><p>选场景、填产品，自动补齐光影、运镜和口播，一次生成 H3 / 可灵 / 豆包三平台可用的中文提示词。</p></article>
@@ -81,45 +82,52 @@
   </footer>
 </div>
 <script>
-  var baked = "https://6a1cdfa2af956b21-123-139-42-212.serveousercontent.com";
-  var live = '';
-  function setEnter(u) {
-    var a = document.getElementById('enter');
-    if (!u) return;
-    a.href = u;
-    live = u;
-  }
-  setEnter(baked);
-  function reachable(u) {
-    return new Promise(function (resolve) {
-      if (!u) return resolve(false);
-      var done = false;
-      var t = setTimeout(function () { if (!done) { done = true; resolve(false); } }, 2400);
-      fetch(u + '/api/ping', { mode: 'no-cors', cache: 'no-store' })
-        .then(function () { if (!done) { done = true; clearTimeout(t); resolve(true); } })
-        .catch(function () { if (!done) { done = true; clearTimeout(t); resolve(false); } });
-    });
-  }
-  function showState(txt) { var el = document.getElementById('state'); if (el) el.textContent = txt; }
-  (async function () {
-    var candidates = [baked];
+  const baked = "https://6a1cdfa2af956b21-123-139-42-212.serveousercontent.com";
+  const enter = document.getElementById('enter');
+  const state = document.getElementById('state');
+
+  async function readResponse(url, format) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
     try {
-      var r = await fetch('https://raw.githubusercontent.com/cmz189/my-website/gh-pages/h3/target.txt?t=' + Date.now(), { cache: 'no-store' });
-      if (r.ok) {
-        var u = String((await r.text()) || '').trim();
-        if (u.indexOf('https://') === 0 && (u.indexOf('.trycloudflare.com') > -1 || u.indexOf('.serveousercontent.com') > -1) && candidates.indexOf(u) < 0) candidates.unshift(u);
-      }
-    } catch (e) { /* ignore */ }
-    for (var i = 0; i < candidates.length; i++) {
-      if (await reachable(candidates[i])) {
-        setEnter(candidates[i]);
-        showState('线路在线 · 点「进入工作台」开始');
+      const response = await fetch(url, { cache: 'no-store', credentials: 'omit', signal: controller.signal });
+      if (response.status !== 200) return null;
+      return format === 'json' ? await response.json() : await response.text();
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function validTarget(text) {
+    try {
+      const u = new URL(text.trim());
+      if (u.protocol === 'https:' && u.origin === text.trim() && !u.port &&
+          (u.hostname.endsWith('.trycloudflare.com') || u.hostname.endsWith('.serveousercontent.com'))) return u.origin;
+    } catch { /* 无效或缺失的线路 */ }
+    return null;
+  }
+
+  async function checkLine() {
+    const published = validTarget(await readResponse('./target.txt?t=' + Date.now(), 'text'));
+    for (const url of new Set([published, baked])) {
+      if (!url) continue;
+      const health = await readResponse(url + '/api/ping', 'json');
+      if (health && health.ok === true && health.app === 'H3-Studio') {
+        enter.href = url;
+        enter.removeAttribute('aria-disabled');
+        state.textContent = '线路在线 · 点「进入工作台」开始';
+        setTimeout(checkLine, 60000);
         return;
       }
     }
-    showState('线路恢复中：保持电脑开机，1–2 分钟后刷新本页再试');
-    document.getElementById('footnote').textContent = '静态页托管于 GitHub Pages · 工作台由本机运行时提供';
-  })();
+    enter.removeAttribute('href');
+    enter.setAttribute('aria-disabled', 'true');
+    state.textContent = '暂时无法连接工作台，15 秒后自动重试。';
+    setTimeout(checkLine, 15000);
+  }
+  checkLine();
 </script>
 </body>
 </html>
