@@ -1,0 +1,28 @@
+# secrets
+.env
+auth.config.json
+
+# runtime data
+data/
+analysis-cache/
+analysis-temp/
+analysis-thumbs/
+media-cache/
+media-preview/
+docs/*.png
+*.log
+*.pid
+public-url.txt
+public-url.json
+pages-last-url.txt
+stable-url.txt
+.pages-repo/
+
+# deps
+node_modules/
+__pycache__/
+*.pyc
+
+# os
+Thumbs.db
+.DS_Store

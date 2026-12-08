@@ -1,0 +1,901 @@
+﻿<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>H3 Studio · 广告生成控制台</title>
+<style>
+  :root{
+    --bg:#070a10; --ink:#eaf1fb; --dim:#8fa4c2; --line:#1b2740;
+    --card:rgba(17,24,39,.72); --card2:rgba(11,16,27,.85);
+    --violet:#8b5cf6; --cyan:#22d3ee; --mint:#34e0c0; --pink:#f472b6; --gold:#fbbf24;
+    --err:#fb7185; --ok:#34d399;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);
+    background:
+      radial-gradient(900px 520px at 82% -8%, #1d2a55 0%, transparent 60%),
+      radial-gradient(760px 420px at 8% 4%, #12313a 0%, transparent 55%),
+      radial-gradient(700px 500px at 50% 110%, #1a1440 0%, transparent 60%),
+      var(--bg);
+    min-height:100vh;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+    background-image:radial-gradient(rgba(255,255,255,.045) 1px, transparent 1px);
+    background-size:26px 26px;mask-image:linear-gradient(180deg,#000,transparent 85%);
+  }
+  .wrap{position:relative;z-index:1;max-width:1220px;margin:auto;padding:38px 22px 90px}
+
+  /* ---------- hero ---------- */
+  .hero{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:26px}
+  .hero-left{display:flex;align-items:center;gap:16px}
+  .logo{width:58px;height:58px;flex:0 0 auto}
+  h1{font-size:30px;margin:0;letter-spacing:.4px;background:linear-gradient(92deg,#fff 10%,#a5b4fc 45%,#34e0c0 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--dim);font-size:13.5px;margin:8px 0 0;line-height:1.5}
+  .pill{display:inline-flex;align-items:center;gap:7px;background:rgba(52,224,192,.1);border:1px solid rgba(52,224,192,.35);color:var(--mint);border-radius:999px;padding:7px 14px;font-size:12.5px}
+  .pill i{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px var(--mint);display:inline-block}
+
+  /* ---------- steps ---------- */
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:26px}
+  .step{position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(24,33,54,.8),rgba(12,17,28,.9));border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .step .n{font-size:13px;font-weight:800;color:var(--cyan);letter-spacing:2px}
+  .step .t{font-size:13px;color:var(--dim);margin-top:6px;line-height:1.5}
+  .step::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,rgba(139,92,246,.35),transparent 70%)}
+
+  /* ---------- section title ---------- */
+  .sec{display:flex;align-items:center;gap:12px;margin:26px 2px 14px}
+  .sec h2{font-size:15px;margin:0;letter-spacing:.5px;color:#dbe6f7}
+  .sec .line{flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+  .sec .hint{font-size:12px;color:var(--dim)}
+
+  /* ---------- cards ---------- */
+  .cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(292px,1fr));gap:16px}
+  .card{
+    position:relative;overflow:hidden;cursor:pointer;border-radius:18px;padding:0;
+    background:linear-gradient(180deg,rgba(22,30,48,.9),rgba(10,14,24,.94));
+    border:1px solid var(--line);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+  }
+  .card:hover{transform:translateY(-4px);border-color:#34507f;box-shadow:0 18px 40px -22px rgba(34,211,238,.45)}
+  .card.sel{border-color:rgba(52,224,192,.85);box-shadow:0 0 0 2px rgba(52,224,192,.18),0 20px 50px -26px rgba(52,224,192,.6)}
+  .card .art{display:block;width:100%;height:84px}
+  .card .body{padding:14px 16px 16px}
+  .card .nm{font-weight:800;font-size:15.5px;letter-spacing:.2px}
+  .card .tg{color:var(--mint);font-size:12.5px;margin:5px 0 9px}
+  .card .ds{color:var(--dim);font-size:12.5px;line-height:1.6;min-height:60px}
+  .badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+  .b{background:rgba(12,20,36,.9);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:11px;color:var(--dim);white-space:nowrap}
+  .b.big{color:var(--mint);border-color:rgba(52,224,192,.35)}
+  .b.warn{color:var(--gold);border-color:rgba(251,191,36,.35)}
+  .b.err{color:var(--err);border-color:rgba(251,113,133,.35)}
+  .b.vio{color:#c4b5fd;border-color:rgba(139,92,246,.4)}
+  /* 卡片插画：悬停微缩放 */
+  .card .art{transition:transform .5s cubic-bezier(.2,.8,.2,1),filter .3s}
+  .card:hover .art{transform:scale(1.04);filter:saturate(1.15) brightness(1.06)}
+  /* 能力重点角标 */
+  .ribbon{position:absolute;left:12px;top:10px;z-index:2;font-size:10.5px;font-weight:800;letter-spacing:.5px;
+    padding:4px 9px;border-radius:999px;color:#04121a;background:linear-gradient(135deg,#34e0c0,#22d3ee);
+    box-shadow:0 6px 18px -8px rgba(34,211,238,.9)}
+  /* 信息卡悬停反馈 */
+  .info-card{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,background .22s}
+  .info-card:hover{transform:translateY(-2px);border-color:rgba(52,224,192,.45);box-shadow:0 14px 34px -20px rgba(34,211,238,.55);background:rgba(12,19,32,.9)}
+  .kv{transition:background .18s,color .18s;border-radius:6px;padding:6px 6px}
+  .kv:hover{background:rgba(52,224,192,.06)}
+  .panel{transition:border-color .25s,box-shadow .25s}
+  .panel:hover{border-color:#2a3b5c;box-shadow:0 24px 60px -40px rgba(34,211,238,.5)}
+  .card:active{transform:translateY(-1px) scale(.995)}
+
+  /* ---------- panels ---------- */
+  .panel{position:relative;background:linear-gradient(180deg,rgba(19,27,44,.86),rgba(9,13,22,.92));border:1px solid var(--line);border-radius:20px;padding:22px;margin-top:20px;backdrop-filter:blur(6px)}
+  .pTitle{font-size:15px;font-weight:800;margin:0 0 14px;display:flex;align-items:center;gap:9px}
+  .pTitle .dotm{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+
+  /* dynamic info */
+  #modelInfo{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}
+  @media(max-width:820px){#modelInfo{grid-template-columns:1fr}}
+  .info-card{background:rgba(9,14,24,.72);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .info-card h4{margin:0 0 8px;font-size:13.5px;color:#dbe6f7}
+  .info-card p{margin:0;color:var(--dim);font-size:12.5px;line-height:1.65}
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.06);font-size:12.5px}
+  .kv:last-child{border-bottom:0}
+  .kv span:first-child{color:var(--dim)}
+  .kv span:last-child{color:#e6eefb;text-align:right}
+
+  .row{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+  .field{flex:1;min-width:220px}
+  label{display:block;font-size:12.5px;color:var(--dim);margin-bottom:7px}
+  textarea,input[type=text],select{width:100%;background:rgba(9,14,24,.9);border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:12px 13px;font-size:14px;outline:none;transition:border-color .18s}
+  textarea:focus,input[type=text]:focus,select:focus{border-color:rgba(52,224,192,.6);box-shadow:0 0 0 3px rgba(52,224,192,.08)}
+  textarea{min-height:118px;resize:vertical;line-height:1.6}
+  input[type=range]{width:100%;accent-color:var(--mint)}
+  .range-val{color:var(--mint);font-weight:800}
+
+  .btn{background:linear-gradient(135deg,#7c3aed,#2563eb 55%,#0ea5e9);color:#fff;border:0;border-radius:14px;padding:14px 26px;font-size:15px;font-weight:800;cursor:pointer;letter-spacing:.4px;box-shadow:0 14px 30px -14px rgba(37,99,235,.8);transition:transform .15s}
+  .btn:hover{transform:translateY(-1px)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .up{display:inline-flex;align-items:center;gap:8px;background:rgba(9,14,24,.9);border:1px dashed #2a3b5c;border-radius:12px;padding:12px 16px;color:var(--dim);font-size:13px;cursor:pointer;transition:.18s}
+  .up:hover{border-color:rgba(52,224,192,.6);color:#fff}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+  .chip{position:relative}
+  .chip img{width:80px;height:80px;object-fit:cover;border-radius:12px;border:1px solid var(--line);display:block}
+  .chip .x{position:absolute;top:-7px;right:-7px;background:var(--err);color:#1b0a10;border-radius:50%;width:20px;height:20px;line-height:20px;text-align:center;cursor:pointer;font-size:13px;font-weight:800}
+  .chip .at{position:absolute;bottom:-7px;left:0;background:#0ea5e9;color:#fff;border-radius:8px;font-size:10.5px;padding:1px 7px;cursor:pointer}
+
+  #status{color:var(--mint);font-family:ui-monospace,SFMono-Regular,monospace;font-size:13px;white-space:pre-wrap;margin-top:14px;line-height:1.6}
+  .video{width:100%;max-height:540px;border-radius:14px;margin-top:14px;background:#000;border:1px solid var(--line)}
+  .dl{color:#04121a;text-decoration:none;background:linear-gradient(135deg,#34e0c0,#22d3ee);padding:10px 18px;border-radius:12px;display:inline-block;margin-top:14px;font-weight:800}
+  .err{color:var(--err)}
+  .mini{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:10px;padding:7px 13px;cursor:pointer;font-size:12.5px;transition:.18s}
+  .mini:hover{color:#fff;border-color:rgba(52,224,192,.6)}
+  .histItem{border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:11px;background:rgba(9,14,24,.55)}
+  details summary{cursor:pointer;list-style:none}
+  .btnFold{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;font-size:13.5px;font-weight:700;
+    color:#e6eefb;background:linear-gradient(135deg,rgba(52,224,192,.18),rgba(34,211,238,.14));
+    border:1px solid rgba(52,224,192,.55);border-radius:12px;cursor:pointer;transition:.18s}
+  .btnFold:hover{background:linear-gradient(135deg,rgba(52,224,192,.3),rgba(34,211,238,.22));transform:translateY(-1px)}
+
+  .progWrap{height:8px;border-radius:99px;background:rgba(255,255,255,.06);overflow:hidden;margin-top:14px;display:none}
+  .progBar{height:100%;width:40%;border-radius:99px;background:linear-gradient(90deg,#34e0c0,#22d3ee,#8b5cf6);animation:slide 1.4s ease-in-out infinite}
+  @keyframes slide{0%{transform:translateX(-60%)}100%{transform:translateX(260%)}}
+  .stat{display:inline-flex;gap:8px;align-items:center;background:rgba(9,14,24,.7);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:12.5px;color:var(--dim)}
+  .stat b{color:#e6eefb}
+  .tplRow{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:-4px}
+  .card.sel::after{content:"";position:absolute;inset:0;border-radius:18px;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(52,224,192,.35)}
+  .card{animation:rise .45s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  details summary::-webkit-details-marker{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="hero-left">
+      <svg class="logo" viewBox="0 0 64 64" fill="none">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="64" y2="64">
+            <stop offset="0" stop-color="#8b5cf6"/><stop offset=".55" stop-color="#22d3ee"/><stop offset="1" stop-color="#34e0c0"/>
+          </linearGradient>
+        </defs>
+        <rect x="3" y="3" width="58" height="58" rx="16" stroke="url(#lg)" stroke-width="2.4"/>
+        <path d="M20 42V22h5v7h14v-7h5v20h-5v-8H25v8z" fill="url(#lg)"/>
+        <circle cx="49" cy="15" r="4" fill="#34e0c0"/>
+      </svg>
+      <div>
+        <h1>H3 Studio · 广告生成控制台</h1>
+        <p class="sub">选能力 → 填文案 / 挂素材 → 一键生成 · 自动存本地，历史永久可看</p>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><div class="pill"><i></i> 服务在线 · 每分钟自愈</div><div class="stat" id="statBar">今日 <b>0</b> 条 · 累计 <b>¥0</b></div></div>
+  </div>
+
+  <div class="steps">
+    <div class="step"><div class="n">STEP 01</div><div class="t">点选下方任意一张能力卡（参数会随卡片变化）</div></div>
+    <div class="step"><div class="n">STEP 02</div><div class="t">写提示词、设时长、挂参考图 / 参考音频</div></div>
+    <div class="step"><div class="n">STEP 03</div><div class="t">生成 → 预览 → 下载；成片自动落盘 output\</div></div>
+  </div>
+
+  <div class="sec"><h2>生成能力</h2><div class="line"></div><div class="hint" id="cardCount"></div></div>
+  <div class="cols" id="cards"></div>
+
+  <div class="panel">
+    <div class="pTitle"><span class="dotm"></span>当前能力 · 参数与说明</div>
+    <div id="modelInfo"></div>
+  </div>
+
+  <div class="panel">
+    <div class="pTitle"><span class="dotm"></span>生成参数</div>
+    <div class="row" style="max-width:340px">
+      <div class="field"><label>API 令牌（ComfyUI 分组）</label><input type="text" id="token" value="40R4bKruds10djhAlY4FgHNXYNBsRM4QymdWsfK1y6b6deKd"/></div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label id="promptLabel">提示词</label>
+        <textarea id="prompt" placeholder="例如：电影级产品广告，镜头快速推进，产品瓶身在光影中旋转、水花飞溅，暖色逆光，浅景深，结尾定帧特写。"></textarea>
+        <div style="margin-top:8px"><button class="mini" onclick="document.getElementById('prompt').value=''">🧹 清空提示词</button></div>
+        <div class="tplRow" style="margin-top:10px">
+          <div class="field" style="max-width:320px"><label>提示词模板（一键填入）</label>
+            <select id="tpl">
+              <option value="">— 选择模板 —</option>
+              <option value="4shot">🎬 4 镜头广告（多镜头）</option>
+              <option value="pet">🐶 宠物玩耍</option>
+              <option value="beauty">💄 美妆护肤</option>
+              <option value="3c">📱 3C 数码</option>
+              <option value="hook">🔥 开场 3 秒钩子</option>
+              <option value="firstlast">🖼 首尾帧过渡</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field" style="max-width:320px"><label>时长（秒） <span class="range-val" id="durVal">6</span></label><input type="range" id="duration" min="1" max="10" value="6"/></div>
+      <div class="field" style="max-width:240px"><label>画质</label><select id="quality"></select><div id="qHint" style="color:#fbbf24;font-size:11px;margin-top:6px;line-height:1.45"></div></div>
+      <div class="field" style="max-width:240px"><label>比例</label><select id="ratio"></select></div>
+    </div>
+    <div class="row">
+      <div class="field" style="max-width:430px">
+        <label id="imgLabel">参考图（可多张） <span class="range-val" id="imgCount">0/0</span></label>
+        <label class="up" for="imgFile">🖼 上传参考图</label>
+        <input type="file" id="imgFile" accept="image/*" multiple style="display:none"/>
+        <div class="chips" id="imgList"></div>
+      </div>
+      <div class="field" style="max-width:380px" id="audioField">
+        <label>参考音频</label>
+        <label class="up" for="audFile">🎵 上传音频</label>
+        <input type="file" id="audFile" accept="audio/*" multiple style="display:none"/>
+        <div id="audInfo" style="color:var(--dim);font-size:12px;margin-top:8px"></div>
+      </div>
+    </div>
+    <div style="color:var(--dim);font-size:13px;margin-bottom:12px"><span id="estCost"></span></div>
+    <button class="btn" id="go">🚀 开始生成</button><div class="progWrap" id="progWrap"><div class="progBar"></div></div>
+    <div id="status"></div>
+    <video id="video" class="video" controls style="display:none"></video>
+    <audio id="audio" controls style="width:100%;margin-top:14px;display:none"></audio>
+    <a id="dl" class="dl" style="display:none">⬇ 下载</a><button class="btnFold" id="closePreview" style="display:none;margin-top:12px" onclick="closePreview()">✕ 关闭预览</button>
+  </div>
+
+  <div class="panel">
+    <div class="pTitle"><span class="dotm"></span>生成历史 · 本地永久<button class="btnFold" style="margin-left:auto" onclick="toggleAll(this)" id="foldAllBtn">▾ 全部收起</button><button class="mini" onclick="clearHist()">🧹 清空历史</button></div>
+    <div class="row" style="margin-top:4px">
+      <div class="field" style="max-width:400px"><label>恢复任务（粘贴 AutoDL 任务ID）</label>
+        <input type="text" id="recTask" placeholder="例如 244bc4f9-5597-47e2-b3ff-99c15aa5c7b4"/></div>
+      <div class="field" style="max-width:190px"><label>&nbsp;</label><button class="mini" id="recBtn">🔄 恢复并保存</button></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin:10px 0 6px"><span style="color:var(--dim);font-size:12px">服务器自动跟踪的任务（跨浏览器持久 · 跑完自动存本地）</span></div><div id="srvWrap"><div id="srvTasks" style="margin:0 0 10px"></div></div>
+    <div id="histWrap"><div id="hist"></div></div>
+  </div>
+</div>
+
+<script>
+/* ================= 能力定义 ================= */
+const MODELS=[
+ {id:'indextts2-v1',name:'🎧 声音克隆配音',tagline:'克隆任意音色 · ¥0.001/秒',focus:'克隆音色',
+  kind:'tts2',maxDur:60,res:[],needImg:false,imgMax:0,audio:true,audMax:1,reqAudio:true,hue:275,art:'clone',
+  desc:'上传一段参考音频 + 输入文字，用参考音频的音色、语气和情绪朗读。适合口播、旁白、数字人配音。',
+  notes:['1 段参考音频（10~30 秒最佳）','文字建议 ≤300 字','输出 wav，自动存本地']},
+
+ {id:'minimax_h3_z0903',name:'六图三音频 · 音画融合',tagline:'1440p 档 · 6 图 + 3 音频',focus:'音画融合',
+  maxDur:15,res:['480p竖(480*864)','480p横(864*480)','768p竖(768*1376)','768p横(1376*768)','1088p竖(1088*1920)','1088p横(1920*1088)','1440p竖(1440*2560)','1440p横(2560*1440)'],needImg:true,imgMax:6,audio:true,audMax:3,reqAudio:true,adv:true,hue:300,art:'grid6',
+  desc:'当前最强音画档：6 张参考图定主体，3 段参考音频定人声/音效/配乐，动作和镜头表现力最好。',
+  notes:['参考音频必填（≤3 段）','图片可选（≤6 张）','默认输出 768p；1440p 需选画质（选项待确认）']},
+
+ {id:'minimax_h3_z0902',name:'六图生视频 · 多图一致性',tagline:'1440p 档 · 6 图',focus:'多图一致性',
+  maxDur:15,res:['480p竖(480*864)','480p横(864*480)','768p竖(768*1376)','768p横(1376*768)','1088p竖(1088*1920)','1088p横(1920*1088)','1440p竖(1440*2560)','1440p横(2560*1440)'],needImg:true,imgMax:6,adv:true,hue:210,art:'frames',
+  desc:'6 张参考图做多角度一致性创作：同一产品/角色在不同角度、造型下不跑形，画面质量最高一档。',
+  notes:['必须至少 1 张参考图（≤6 张）','适合产品多角度 / 角色一致性','默认输出 768p；1440p 需选画质（待确认）']},
+
+ {id:'minimax_h3_z0901',name:'文生视频 · 高质量直出',tagline:'1440p 档 · 纯文字',focus:'纯文字直出',
+  maxDur:15,res:['480p竖(480*864)','480p横(864*480)','1088p竖(1088*1920)','1088p横(1920*1088)','1440p竖(1440*2560)','1440p横(2560*1440)'],needImg:false,imgMax:0,adv:true,hue:190,art:'text2video',
+  desc:'纯文字直接生成画面，超采样 + 扩图，细节扎实；适合创意片、大动作镜头、无产品图的场景。',
+  notes:['无需上传任何素材','提示词写清镜头与动作','默认输出 768p；1440p 需选画质（待确认）']},
+
+ {id:'minimax_h3_zm_u24',name:'多图多音频 · 升级画质',tagline:'9 图 + 3 音频 · 15s',focus:'多素材混剪',
+  maxDur:15,res:['480p竖','480p横','768p竖','768p横'],needImg:false,imgMax:9,audio:true,audMax:3,hue:260,art:'grid9',
+  desc:'最多 9 张图 + 3 段音频，15 秒；比早期音频版更稳，适合多素材混剪式广告。',
+  notes:['图片 ≤9 张，音频 ≤3 段','都不填也能纯文字生成','画质 480p / 768p 计费档']},
+
+ {id:'minimax_h3_lightx2v',name:'首尾帧生成 · 图片接力',tagline:'首帧→尾帧 · 480p/768p',focus:'首尾衔接',
+  maxDur:15,res:['480p竖(480*864)','480p横(864*480)','768p竖(768*1376)','768p横(1376*768)'],needImg:true,imgMax:2,hue:12,art:'frames',
+  desc:'上传首帧与尾帧两张图 + 提示词，AI 智能推演两帧之间的运动轨迹、人物动作、镜头变化与场景演化，生成自然衔接的视频。',
+  notes:['必须上传 2 张图：首帧 + 尾帧','480p / 768p 横竖原生可选','适合动画、广告创意、产品演示']},
+
+ {id:'minimax_h3_zm_u08',name:'多图多音频 · 高速版',tagline:'快出片 · 运动感强',focus:'极速出片',
+  maxDur:15,res:['480p竖','480p横','768p竖','768p横'],needImg:true,imgMax:9,audio:true,audMax:3,hue:32,art:'speed',
+  desc:'排队少、出片快，动作幅度大；画质略低于“画质先行”版，适合批量试拍。',
+  notes:['必须至少 1 张参考图','适合快速试 3~5 个版本','画质略低，胜在速度']},
+
+
+ {id:'minimax_h3_lightx2v_v5',name:'多图参考 · 1080p 经济',tagline:'10s · 可选 1080p',focus:'1080P 经济',
+  maxDur:10,res:['480p竖','480p横','768p竖','768p横','1080p竖','1080p横'],needImg:true,imgMax:3,hue:220,art:'frame1080',
+  desc:'经济档里可选 1080p 的参考图版：便宜、稳定，适合日常批量出片。',
+  notes:['必须上传参考图（≤3 张）','可选 1080p','单次 ≤10 秒']},
+
+ {id:'minimax_h3_image_audio_to_video_v2',name:'多图多音频 · 1080p 经济',tagline:'10s · 声音可选',focus:'1080P+声音',
+  maxDur:10,res:['480p竖','480p横','768p竖','768p横','1080p竖','1080p横'],needImg:false,imgMax:9,audio:true,audMax:1,hue:330,art:'frameaudio',
+  desc:'经济档唯一可选 1080p 的音频版：台词写进提示词可生成人声，预算友好。',
+  notes:['图片可选（≤9 张）','音频可选（1 段）','可选 1080p，≤10 秒']}
+];
+
+
+const TPLS={
+ '4shot':'多镜头蒙太奇，电影广告质感。镜头1 低角度跟拍：主体在场景中前行，动作清晰；镜头2 侧面广角：主体与场景互动，光影变化；镜头3 慢动作特写：细节质感与材质高光；镜头4 航拍俯视拉远：主体在场景中运动，逆光收尾。全程自然流畅，真实材质，浅景深，轻微胶片颗粒，画面干净高级。',
+ 'pet':'一只金毛小狗在阳光公园里奔跑玩耍。镜头1 低角度跟拍：小狗草地飞奔，耳朵随风摆动；镜头2 广角侧面：穿过多彩花丛，追着蝴蝶跳跃；镜头3 慢动作特写：叼着网球甩头，毛发飞扬；镜头4 航拍拉远：草地上绕圈奔跑，夕阳暖金逆光。无人物说话，环境自然声，真实毛发质感，浅景深。',
+ 'beauty':'高端护肤广告，多镜头：镜头1 产品瓶身在柔光中转台旋转，水珠滑落；镜头2 女性手持产品，肌肤通透有光泽（真实皮肤质感、不磨皮）；镜头3 精华滴落慢动作特写，光影通透；镜头4 产品定帧，高光扫过瓶身。浅景深，暖色逆光，干净高级。',
+ '3c':'3C 数码产品广告，多镜头：镜头1 产品悬浮展开，金属高光；镜头2 手指滑动屏幕，界面流光；镜头3 微距特写接口与材质；镜头4 产品定帧于深色背景，冷光收尾。真实材质、硬朗光影、浅景深。',
+ 'hook':'开场 3 秒强钩子：主体突然入画制造反差，镜头快速推进；随后揭示产品核心卖点，节奏快切；结尾产品定帧+利益点。高对比光影，动作干脆。',
+ 'firstlast':'从首帧画面平滑过渡到尾帧画面：主体动作连贯、镜头运动自然、光线与色调逐步变化，中间不跳切，保持产品外形与颜色一致。'
+};
+
+const PRICE_MAP={
+ 'indextts2-v1':{p0001:0.001,label:'¥0.001/秒'},
+ 'minimax_h3_z0903':{p480:.05,p768:.08,p1080:.08,p1440:.09,label:'¥0.05~0.09/秒'},
+ 'minimax_h3_z0902':{p480:.05,p768:.08,p1080:.08,p1440:.09,label:'¥0.05~0.09/秒'},
+ 'minimax_h3_z0901':{p480:.05,p768:.08,p1080:.08,p1440:.09,label:'¥0.05~0.09/秒'},
+ 'minimax_h3_zm_u24':{p480:.04,p768:.05,label:'¥0.04~0.05/秒'},
+ 'minimax_h3_zm_u08':{p480:.05,p768:.08,p1080:.08,p1440:.09,label:'¥0.05~0.09/秒'},
+ 'minimax_h3_lightx2v_v5':{p480:.03,p768:.04,p1080:.10,label:'¥0.03~0.10/秒'},
+ 'minimax_h3_image_audio_to_video_v2':{p480:.03,p768:.04,p1080:.10,label:'¥0.03~0.10/秒'}
+};
+
+/* ================= 工具 ================= */
+const $=s=>document.querySelector(s);
+function resQ(r){const m=r.match(/^(\d+p)/);return m?m[1]:r;}
+function resR(r){return /竖/.test(r)?'竖':(/横/.test(r)?'横':'');}
+
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* 内联插画：每个能力一张专属图形 */
+function art(m){
+  const h=m.hue||210, uid='g'+m.id.replace(/[^a-z0-9]/gi,'');
+  const c1=`hsl(${h} 92% 64%)`, c2=`hsl(${(h+50)%360} 92% 58%)`, c3=`hsl(${(h+110)%360} 88% 58%)`;
+  const W='rgba(255,255,255,';
+  let shapes='';
+  switch(m.art){
+    case 'clone': // 人像 + 麦克风 + 声波
+      shapes=`<circle cx="66" cy="40" r="13" fill="${W}.28)"/><path d="M48 76c2-13 9-20 18-20s16 7 18 20" fill="${W}.22)"/>
+        <rect x="96" y="26" width="10" height="26" rx="5" fill="${W}.55)"/><rect x="94" y="52" width="14" height="6" rx="3" fill="${W}.35)"/>
+        <path d="M132 30 Q 140 43 132 56" stroke="${W}.6)" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <path d="M146 24 Q 158 43 146 62" stroke="${W}.42)" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <path d="M160 18 Q 176 43 160 68" stroke="${W}.26)" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+      break;
+    case 'grid6': // 6 张参考图 + 音轨
+      shapes=[0,1].map(r=>[0,1,2].map(c=>`<rect x="${28+c*46}" y="${16+r*26}" width="38" height="20" rx="4" fill="${W}${r===0?.34:.22})" stroke="${W}.5)" stroke-width="1"/>`).join('')).join('')
+        +`<path d="M196 46 q 6 -14 12 0 t 12 0 t 12 0 t 12 0" fill="none" stroke="${W}.7)" stroke-width="2.2"/>
+          <path d="M196 60 q 6 -10 12 0 t 12 0 t 12 0 t 12 0" fill="none" stroke="${W}.38)" stroke-width="2"/>`;
+      break;
+    case 'frames': // 单帧/多角度框架
+      shapes=`<rect x="26" y="14" width="74" height="58" rx="8" fill="${W}.14)" stroke="${W}.55)" stroke-width="1.8"/>
+        <rect x="44" y="24" width="74" height="58" rx="8" fill="${W}.10)" stroke="${W}.42)" stroke-width="1.6"/>
+        <rect x="62" y="34" width="74" height="58" rx="8" fill="${W}.06)" stroke="${W}.3)" stroke-width="1.4"/>
+        <path d="M196 30 L 232 47 L 196 64 Z" fill="${W}.6)"/>`;
+      break;
+    case 'text2video': // 文字 → 播放
+      shapes=[0,1,2,3].map(i=>`<rect x="26" y="${18+i*13}" width="${86-i*10}" height="6" rx="3" fill="${W}${0.5-i*0.08})"/>`).join('')
+        +`<path d="M186 43 L 226 43" stroke="${W}.5)" stroke-width="2" stroke-dasharray="5 5"/>
+          <path d="M232 28 L 268 45 L 232 62 Z" fill="${W}.62)"/>`;
+      break;
+    case 'grid9': // 3x3 素材墙
+      shapes=[0,1,2].map(r=>[0,1,2].map(c=>`<rect x="${30+c*40}" y="${12+r*21}" width="32" height="16" rx="3" fill="${W}${0.1+r*0.08+c*0.04})"/>`).join('')).join('')
+        +`<path d="M186 52 q 6 -16 12 0 t 12 0 t 12 0 t 12 0" fill="none" stroke="${W}.55)" stroke-width="2.2"/>`;
+      break;
+    case 'speed': // 速度线
+      shapes=[0,1,2,3,4].map(i=>`<path d="M${10+i*46} 74 L ${70+i*46} 12" stroke="${W}${0.5-i*0.08})" stroke-width="${3.2-i*0.4}" stroke-linecap="round"/>`).join('')
+        +`<path d="M236 20 l 16 34 l -8 -2 l 6 16 l -22 -30 l 10 2 z" fill="${W}.55)"/>`;
+      break;
+    case 'clock': // 12 秒计时
+      shapes=`<circle cx="72" cy="44" r="27" fill="none" stroke="${W}.5)" stroke-width="2.4"/>
+        <path d="M72 44 L 72 27" stroke="${W}.85)" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M72 44 L 86 50" stroke="${W}.6)" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="72" cy="44" r="3" fill="${W}.9)"/>
+        <text x="120" y="52" font-size="26" font-weight="800" fill="${W}.55)">12s</text>`;
+      break;
+    case 'frame1080': // 画幅 + 1080P
+      shapes=`<rect x="24" y="16" width="86" height="54" rx="7" fill="${W}.12)" stroke="${W}.5)" stroke-width="1.8"/>
+        <rect x="24" y="16" width="86" height="12" rx="6" fill="${W}.22)"/>
+        <text x="132" y="44" font-size="22" font-weight="800" fill="${W}.62)">1080P</text>
+        <text x="132" y="64" font-size="13" fill="${W}.4)">16:9 / 9:16</text>`;
+      break;
+    case 'frameaudio': // 画幅 + 声音
+      shapes=`<rect x="22" y="16" width="82" height="54" rx="7" fill="${W}.12)" stroke="${W}.5)" stroke-width="1.8"/>
+        <path d="M120 43 q 7 -18 14 0 t 14 0 t 14 0 t 14 0" fill="none" stroke="${W}.62)" stroke-width="2.4"/>
+        <text x="120" y="70" font-size="12" fill="${W}.4)">1080P + 声音</text>`;
+      break;
+    default:
+      shapes=`<path d="M0 58 Q 26 30 52 58 T 104 58 T 156 58 T 208 58 T 260 58 T 312 58" fill="none" stroke="${W}.6)" stroke-width="2.2"/>`;
+  }
+  return `<svg class="art" viewBox="0 0 312 86" preserveAspectRatio="none">
+    <defs><linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${c1}" stop-opacity=".5"/>
+      <stop offset=".5" stop-color="${c2}" stop-opacity=".3"/>
+      <stop offset="1" stop-color="${c3}" stop-opacity=".16"/>
+    </linearGradient></defs>
+    <rect width="312" height="86" fill="url(#${uid})"/>
+    <circle cx="262" cy="12" r="44" fill="${W}.05)"/>
+    <circle cx="40" cy="82" r="30" fill="rgba(0,0,0,.12)"/>
+    ${shapes}
+  </svg>`;
+}
+
+/* ================= 状态 ================= */
+let sel=MODELS[0], imgs=[], audList=[];
+
+function curPrice(){return PRICE_MAP[sel.id]||{p480:.05,p768:.08,p1080:.10,label:'—'};}
+function unitPrice(){
+  const p=curPrice();
+  if(sel.kind==='tts2')return .001;
+  if(!sel.res||sel.res.length===0)return p.p768||.08;
+  const q=$('#quality').value;
+  if(q==='1440p')return p.p1440||.09;
+  if(q==='1088p'||q==='1080p')return p.p1080||.10;
+  if(q==='768p')return p.p768||.08;
+  return p.p480||.05;
+}
+function estCost(){
+  if(sel.kind==='tts2'){const chars=($('#prompt').value||'').length;return Math.max(.01,chars/4*.001);}
+  return (+$('#duration').value)*unitPrice();
+}
+function showEst(){
+  const p=curPrice(), u=unitPrice();
+  $('#estCost').textContent = sel.kind==='tts2'
+    ? '💰 预计 ≈ ¥'+estCost().toFixed(3)+'（¥0.001/秒 · 最低 ¥0.01，按文本长度估）'
+    : '💰 预计 ≈ ¥'+estCost().toFixed(2)+'（'+u.toFixed(3)+' 元/秒 × '+$('#duration').value+'s · '+p.label+' 高峰价，以账单为准）';
+}
+
+/* ================= 卡片 ================= */
+function cards(){
+  $('#cardCount').textContent=MODELS.length+' 个能力';
+  $('#cards').innerHTML=MODELS.map((m,i)=>{
+    const pm=PRICE_MAP[m.id]||{label:'—'};
+    const badges=[
+      `<span class="b big">≤${m.maxDur}s</span>`,
+      `<span class="b">${pm.label}</span>`,
+      m.adv?'<span class="b vio">1440p 档</span>':'',
+      m.reqAudio?'<span class="b warn">音频必填</span>':(m.audio?'<span class="b">音频可选</span>':''),
+      m.needImg?'<span class="b">需参考图</span>':(m.imgMax===0?'<span class="b">纯文字</span>':'<span class="b">图可选</span>')
+    ].join('');
+    return `<div class="card ${i===0?'sel':''}" data-i="${i}">
+      ${art(m)}
+      <div class="ribbon">${esc(m.focus||'')}</div>
+      <div class="body">
+        <div class="nm">${esc(m.name)}</div>
+        <div class="tg">${esc(m.tagline)}</div>
+        <div class="ds">${esc(m.desc)}</div>
+        <div class="badges">${badges}</div>
+      </div>
+    </div>`;
+  }).join('');
+  document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{
+    sel=MODELS[+c.dataset.i];
+    document.querySelectorAll('.card').forEach(x=>x.classList.remove('sel'));
+    c.classList.add('sel');
+    sync();
+  });
+}
+
+/* ================= 动态信息面板 ================= */
+function renderInfo(){
+  const pm=PRICE_MAP[sel.id]||{label:'—'};
+  const media = sel.kind==='tts2'
+    ? `参考音频 ${sel.reqAudio?'必填':'可选'}（≤${sel.audMax||1}）· 无需图片`
+    : `图片 ${sel.needImg?'必填':(sel.imgMax===0?'不需要':'可选')}（≤${sel.imgMax}） · 音频 ${sel.reqAudio?'必填':(sel.audio?'可选':'不支持')}${sel.audio?'（≤'+(sel.audMax||1)+'）':''}`;
+  const quality = (sel.res&&sel.res.length)?sel.res.join(' / '):'平台默认 768p（实测 1376×768；更高档位选项待确认）';
+  $('#modelInfo').innerHTML=`
+    <div class="info-card">
+      <h4>${esc(sel.name)}</h4>
+      <p>${esc(sel.desc)}</p>
+      <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:6px">
+        <span class="b big">≤${sel.maxDur}s</span>
+        <span class="b">${pm.label}</span>
+        ${sel.adv?'<span class="b vio">画质先行</span>':''}
+        ${sel.kind==='tts2'?'<span class="b warn">声音克隆</span>':''}
+      </div>
+    </div>
+    <div class="info-card">
+      <h4>参数与限制</h4>
+      <div class="kv"><span>素材要求</span><span>${esc(media)}</span></div>
+      <div class="kv"><span>可选画质</span><span>${esc(quality)}</span></div>
+      <div class="kv"><span>时长范围</span><span>1 ~ ${sel.maxDur} 秒</span></div>
+      <div class="kv"><span>价格</span><span>${esc(pm.label)}（高峰价）</span></div>
+      <div class="kv"><span>小贴士</span><span>${esc((sel.notes||[]).join('；'))}</span></div>
+    </div>`;
+}
+
+/* ================= 素材 ================= */
+function renderImgs(){
+  $('#imgCount').textContent=imgs.length+'/'+sel.imgMax;
+  $('#imgList').innerHTML=imgs.map((x,i)=>`<div class="chip"><img src="${x.data}"/>
+    <span class="x" onclick="delImg(${i})">×</span>
+    <span class="at" onclick="insAt(${i})">@图${i+1}</span></div>`).join('');
+}
+function delImg(i){imgs.splice(i,1);renderImgs();}
+function insAt(i){$('#prompt').value+=(($('#prompt').value.trim()?' ':'')+'@图'+(i+1));}
+/* 图片自动压缩：最长边 768px、JPEG 0.85，避免大图上传卡住 */
+function fileToDataUrl(f, maxSide=768, quality=0.85){
+  return new Promise((resolve,reject)=>{
+    if(!f.type.startsWith('image/')){const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f);return;}
+    const url=URL.createObjectURL(f);
+    const img=new Image();
+    img.onload=()=>{
+      const s=Math.min(1,maxSide/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(img.width*s)); c.height=Math.max(1,Math.round(img.height*s));
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg',quality));
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('图片读取失败'));};
+    img.src=url;
+  });
+}
+$('#imgFile').onchange=async e=>{
+  const fs=[...e.target.files], room=sel.imgMax-imgs.length;
+  for(const f of fs.slice(0,Math.max(0,room))){
+    try{const data=await fileToDataUrl(f); imgs.push({name:f.name,data}); renderImgs();}catch(_){}
+  }
+  e.target.value='';
+};
+function renderAudios(){
+  const maxA=sel.audMax||(sel.audio?1:0);
+  $('#audInfo').innerHTML=(audList.length+'/'+maxA+' ')+audList.map((x,i)=>
+    `<span style="display:inline-flex;align-items:center;gap:6px;background:rgba(9,14,24,.9);border:1px solid var(--line);border-radius:9px;padding:5px 9px;margin:4px 4px 0 0">
+      <span style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🎵 ${esc(x.name)}</span>
+      <span style="cursor:pointer;color:var(--err);font-weight:800" onclick="delAud(${i})">×</span></span>`).join('');
+}
+function delAud(i){audList.splice(i,1);renderAudios();}
+$('#audFile').onchange=e=>{
+  const fs=[...e.target.files], maxA=sel.audMax||(sel.audio?1:0), room=maxA-audList.length; let n=0;
+  const rd=f=>{const r=new FileReader();r.onload=()=>{audList.push({name:f.name,data:r.result});if(++n<Math.min(fs.length,room))rd(fs[n]);renderAudios();};r.readAsDataURL(f);};
+  if(room>0&&fs.length)rd(fs[0]); e.target.value='';
+};
+
+/* ================= 选中同步 ================= */
+function sync(){
+  const audioKind=sel.kind==='tts2';
+  const hasRes=sel.res&&sel.res.length>0;
+  // 时长：配音类隐藏
+  document.getElementById('duration').closest('.field').style.display=audioKind?'none':'block';
+  // 画质 / 比例：每张卡都显示；无真实档位的显示“自动”并提示
+  const qHint=$('#qHint');
+  if(audioKind){
+    document.getElementById('quality').closest('.field').style.display='none';
+    document.getElementById('ratio').closest('.field').style.display='none';
+    qHint.textContent='';
+  }else if(hasRes){
+    document.getElementById('quality').closest('.field').style.display='block';
+    document.getElementById('ratio').closest('.field').style.display='block';
+    qHint.textContent='';
+  }else{
+    document.getElementById('quality').closest('.field').style.display='block';
+    document.getElementById('ratio').closest('.field').style.display='block';
+    qHint.textContent='该工作流由平台自动决定档位（无参数可选）';
+  }
+  // 提示词标签
+  $('#promptLabel').textContent=audioKind?'要朗读的文字':'提示词';
+  // 素材区
+  document.getElementById('audioField').style.display=sel.audio?'block':'none';
+  const alabel=document.querySelector('#audioField label');
+  if(alabel)alabel.textContent = sel.kind==='tts2' ? '参考音频（克隆音色，必填）'
+      : (sel.reqAudio?'参考音频（必填，≤'+(sel.audMax||1)+' 段）':'参考音频（可选，≤'+(sel.audMax||1)+' 段）');
+  // 时长上限
+  $('#duration').max=sel.maxDur;
+  if(+$('#duration').value>sel.maxDur)$('#duration').value=sel.maxDur;
+  $('#durVal').textContent=$('#duration').value;
+  // 画质选项
+  const qSet=[...new Set(sel.res.map(resQ))];
+  const rSet=[...new Set(sel.res.map(resR))].filter(Boolean);
+  if(qSet.length){
+    $('#quality').innerHTML=qSet.map(q=>`<option>${q}</option>`).join('');
+    $('#ratio').innerHTML=rSet.map(r=>`<option value="${r}">${r==='横'?'横屏 16:9':'竖屏 9:16'}</option>`).join('');
+  }else{
+    $('#quality').innerHTML='<option value="auto">自动（平台默认）</option>';
+    $('#ratio').innerHTML='<option value="auto">自动（平台默认）</option>';
+  }
+  const il=document.getElementById('imgLabel');
+  if(il)il.innerHTML=(sel.id==='minimax_h3_lightx2v'?'首帧 + 尾帧（各 1 张）':'参考图（可多张）')+' <span class="range-val" id="imgCount">0/0</span>';
+  imgs=[];audList=[];renderImgs();renderAudios();
+  renderInfo();showEst();
+}
+
+/* ================= 生成 ================= */
+$('#duration').oninput=()=>{$('#durVal').textContent=$('#duration').value;showEst();};
+if($('#tpl'))$('#tpl').onchange=e=>{const v=e.target.value;if(v&&TPLS[v]){const ta=$('#prompt');ta.value=TPLS[v];showEst();}};
+
+$('#quality').onchange=showEst;
+$('#prompt').oninput=showEst;
+
+$('#go').onclick=async()=>{
+  const token=$('#token').value.trim(), prompt=$('#prompt').value.trim();
+  if(!token){alert('请填写令牌');return;}
+  window.__prompt=prompt;
+  $('#video').style.display='none';$('#audio').style.display='none';$('#dl').style.display='none';
+
+  /* --- 声音克隆 --- */
+  if(sel.kind==='tts2'){
+    if(!prompt){alert('请输入要朗读的文字');return;}
+    if(audList.length===0){alert('请先上传 1 段参考音频（用于克隆音色）');return;}
+    $('#go').disabled=true;$('#status').textContent='🎧 提交克隆配音…';
+    try{
+      const payload={prompt_text:prompt,prompt_simple:audList[0].data,emo_control_method:'与音色参考音频相同'};
+      const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({workflow:'indextts2-v1',token,payload})});
+      const j=await r.json();
+      if(j.code!=='Success')throw new Error('提交失败: '+(j.msg||j.code));
+      window.__taskId=j.data.task_id;
+      pollAudio(j.data.task_id,token);
+    }catch(e){$('#status').innerHTML='<span class="err">'+esc(e.message)+'</span>';$('#go').disabled=false;}
+    return;
+  }
+
+  /* --- 视频 --- */
+  if(sel.id==='minimax_h3_lightx2v'&&imgs.length<2){alert('首尾帧需要上传 2 张图：首帧 + 尾帧');return;}
+  if(sel.needImg&&imgs.length===0){alert('该能力必须上传参考图');return;}
+  if(sel.reqAudio&&audList.length===0){alert('该能力必须上传参考音频');return;}
+  const payload={duration:+$('#duration').value,prompt:prompt};
+  if(sel.res&&sel.res.length>0){const _q=$('#quality').value,_r=$('#ratio').value;const _raw=sel.res.find(x=>resQ(x)===_q&&resR(x)===_r);payload.resolution=_raw||sel.res[0];}
+  if(sel.id==='minimax_h3_lightx2v'){
+    payload.first_frame=imgs[0].data; payload.last_frame=imgs[1].data;
+  }else{
+    imgs.forEach((x,i)=>{payload['ref_image_'+i]=x.data;});
+  }
+  audList.forEach((x,i)=>{payload['ref_audio_'+i]=x.data;});
+
+  $('#go').disabled=true;$('#status').textContent='🚀 提交任务…';
+  try{
+    const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({workflow:sel.id,token,payload})});
+    const j=await r.json();
+    if(j.code!=='Success')throw new Error('提交失败: '+(j.msg||j.code));
+    $('#status').textContent='任务ID: '+j.data.task_id+'\n排队 / 渲染中…';
+    if($('#progWrap'))$('#progWrap').style.display='block';
+    window.__taskId=j.data.task_id;
+    savePending({task:j.data.task_id,mid:sel.id,prompt:prompt,res:(sel.res&&sel.res.length>0)?($('#quality').value+$('#ratio').value):'默认画质',dur:$('#duration').value,ts:Date.now()});
+    poll(j.data.task_id,token);
+  }catch(e){$('#status').innerHTML='<span class="err">'+esc(e.message)+'</span>';$('#go').disabled=false;}
+};
+
+async function poll(task,token){
+  for(let i=0;i<480;i++){
+    await new Promise(r=>setTimeout(r,5000));
+    try{
+      const j=await (await fetch(`/api/result?task=${task}&token=${encodeURIComponent(token)}`)).json();
+      const d=j.data||{};
+      $('#status').textContent='状态: '+d.status+' · 已耗时 '+(d.duration||0)+'s';
+      if(d.status==='SUCCESS'){
+        const url=(d.results||[]).find(x=>x.type==='video'||x.file_type==='mp4')?.url||(d.results||[])[0]?.url;
+        let src=url,file='';
+        try{
+          const s=await (await fetch('/api/cache',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,name:'h3_'+Date.now()+'.mp4'})})).json();
+          if(s.code==='Success'&&s.file){file=s.file;src='/api/local/'+s.file;}
+        }catch(_){}
+        const cst=estCost();
+        $('#status').textContent='✅ 生成完成 · 预计 ¥'+cst.toFixed(2)+(file?' · 已永久存本地':'');
+        $('#video').src=src;$('#video').style.display='block';if($('#closePreview'))$('#closePreview').style.display='inline-flex';
+        $('#dl').href=src;$('#dl').style.display='inline-block';$('#dl').setAttribute('download','h3_'+Date.now()+'.mp4');
+        saveHist({t:new Date().toLocaleString(),m:sel.name,prompt:window.__prompt||'',
+          res:(sel.res&&sel.res.length>0)?($('#quality').value+$('#ratio').value):'默认画质',
+          dur:$('#duration').value,file:file,url:file?'':url,cost:cst.toFixed(2)});
+        if($('#progWrap'))$('#progWrap').style.display='none';
+        clearPending();
+        $('#go').disabled=false;return;
+      }
+      if(d.status==='FAILED')throw new Error('任务失败');
+    }catch(e){$('#status').textContent='⚠ 连接中断，正在重试…（任务仍在云端运行）';}
+  }
+}
+
+async function pollAudio(task,token){
+  for(let i=0;i<240;i++){
+    await new Promise(r=>setTimeout(r,3000));
+    try{
+      const j=await (await fetch(`/api/result?task=${task}&token=${encodeURIComponent(token)}`)).json();
+      const d=j.data||{};
+      $('#status').textContent='状态: '+d.status+' · 已耗时 '+(d.duration||0)+'s';
+      if(d.status==='SUCCESS'){
+        const url=(d.results||[])[0]?.url||'';
+        let src=url,file='';
+        try{
+          const s=await (await fetch('/api/cache',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,name:'clone_'+Date.now()+'.wav'})})).json();
+          if(s.code==='Success'&&s.file){file=s.file;src='/api/local/'+s.file;}
+        }catch(_){}
+        const cst=estCost();
+        $('#status').textContent='✅ 克隆配音完成 · 约 ¥'+cst.toFixed(3)+(file?' · 已永久存本地':'');
+        $('#audio').src=src;$('#audio').style.display='block';if($('#closePreview'))$('#closePreview').style.display='inline-flex';$('#audio').play&&$('#audio').play().catch(()=>{});
+        $('#dl').href=src;$('#dl').style.display='inline-block';$('#dl').setAttribute('download',file||'clone.wav');
+        saveHist({t:new Date().toLocaleString(),m:sel.name,task:(window.__taskId||''),prompt:window.__prompt||'',res:'克隆配音',dur:'',file:file,url:file?'':url,cost:cst.toFixed(3),kind:'audio'});
+        if($('#progWrap'))$('#progWrap').style.display='none';
+        clearPending();
+        $('#go').disabled=false;return;
+      }
+      if(d.status==='FAILED')throw new Error('任务失败');
+    }catch(e){$('#status').textContent='⚠ 连接中断，正在重试…（任务仍在云端运行）';}
+  }
+}
+
+/* ================= 历史 ================= */
+function saveHist(item){
+  const h=JSON.parse(localStorage.getItem('h3hist')||'[]');
+  h.unshift(item); localStorage.setItem('h3hist',JSON.stringify(h.slice(0,60))); renderHist();
+}
+function delHist(i){
+  const h=JSON.parse(localStorage.getItem('h3hist')||'[]');
+  const x=h[i]||{};
+  h.splice(i,1); localStorage.setItem('h3hist',JSON.stringify(h)); renderHist();
+  if(x.task){fetch('/api/task_delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:x.task,withFile:false})}).then(()=>loadSrvTasks()).catch(()=>{});}
+}
+function renderHist(){
+  const h=JSON.parse(localStorage.getItem('h3hist')||'[]'); const tok=$('#token').value;
+  $('#hist').innerHTML=h.map((x,i)=>{
+    const href=x.file?('/api/local/'+x.file):('/api/download?url='+encodeURIComponent(x.url)+'&token='+encodeURIComponent(tok));
+    return `<div class="histItem">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+        <div><b>${esc(x.m)}</b>
+          <span style="color:var(--dim);margin-left:10px;font-size:12.5px">${esc(x.res)} · ${esc(x.dur)}s · ${esc(x.t)}</span>
+          ${x.cost?`<span class="b" style="margin-left:8px">≈¥${esc(x.cost)}</span>`:''}
+          ${x.file?'<span class="b big" style="margin-left:6px">已存本地</span>':'<span class="b err" style="margin-left:6px">链接或已过期</span>'}
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="mini" onclick="copyPrompt(${i})">📋 复制文案</button>
+          <button class="mini" onclick="replay(${i})">🔁 再生成</button>
+          <a class="dl" style="margin:0;padding:8px 14px" target="_blank" href="${href}">▶ 播放</a>
+          <a class="dl" style="margin:0;padding:8px 14px" download="h3_${i}.mp4" href="${href}">⬇ 下载</a>
+          ${x.file?`<button class="mini" onclick="delFile('${x.file}',${i})">🗑 删文件</button>`:''}<button class="mini" onclick="delHist(${i})">🗑 删除</button>
+        </div>
+      </div>
+      <div style="color:var(--dim);font-size:12.5px;margin-top:8px">${esc((x.prompt||'').slice(0,52))}${(x.prompt||'').length>52?'…':''}</div>
+      <details style="margin-top:8px">
+        <summary class="mini" style="display:inline-block">📄 展开完整文案（${(x.prompt||'').length} 字）</summary>
+        <div style="color:var(--dim);font-size:12.5px;margin-top:8px;white-space:pre-wrap;line-height:1.7;max-height:260px;overflow:auto;border-left:2px solid var(--line);padding-left:10px">${esc(x.prompt||'')}</div>
+      </details>
+    </div>`;
+  }).join('')||'<span style="color:var(--dim)">还没有生成记录</span>';
+  const today=new Date().toLocaleDateString();
+  const todayN=h.filter(x=>(x.t||'').slice(0,10)===today).length;
+  const total=h.reduce((s,x)=>s+(parseFloat(x.cost)||0),0);
+  const sb=document.getElementById('statBar');
+  if(sb)sb.innerHTML='今日 <b>'+todayN+'</b> 条 · 累计 <b>¥'+total.toFixed(2)+'</b>';
+}
+
+
+function copyPrompt(i){const h=JSON.parse(localStorage.getItem('h3hist')||'[]');const x=h[i];if(x&&navigator.clipboard)navigator.clipboard.writeText(x.prompt||'');}
+function replay(i){const h=JSON.parse(localStorage.getItem('h3hist')||'[]');const x=h[i];if(!x)return;
+  const m=MODELS.find(mm=>mm.name===x.m); if(m){sel=m;document.querySelectorAll('.card').forEach(c=>c.classList.remove('sel'));
+  const idx=MODELS.indexOf(m);const c=document.querySelector('.card[data-i="'+idx+'"]');if(c){c.classList.add('sel');c.scrollIntoView({behavior:'smooth',block:'center'});}sync();}
+  $('#prompt').value=x.prompt||''; showEst();
+  window.scrollTo({top:document.querySelector('.panel').offsetTop-20,behavior:'smooth'});
+}
+
+
+/* ===== 进行中任务持久化 ===== */
+function savePending(o){localStorage.setItem('h3pending',JSON.stringify(o));}
+function clearPending(){localStorage.removeItem('h3pending');}
+function resumePending(){
+  const s=localStorage.getItem('h3pending'); if(!s)return false;
+  let o={}; try{o=JSON.parse(s);}catch(_){clearPending();return false;}
+  if(!o.task){clearPending();return false;}
+  const m=MODELS.find(x=>x.id===o.mid);
+  if(m){sel=m;document.querySelectorAll('.card').forEach(c=>c.classList.remove('sel'));
+    const i=MODELS.indexOf(m);const c=document.querySelector('.card[data-i="'+i+'"]');if(c)c.classList.add('sel');sync();}
+  $('#prompt').value=o.prompt||'';
+  $('#status').textContent='🔁 正在继续跟踪上次任务：'+o.task;
+  poll(o.task,$('#token').value.trim());
+  return true;
+}
+/* ===== 任务恢复 ===== */
+async function recoverTask(taskId){
+  const token=$('#token').value.trim();
+  if(!taskId){alert('请粘贴任务ID');return;}
+  $('#status').textContent='🔄 正在恢复任务 '+taskId+' …';
+  try{
+    const r=await fetch('/api/recover',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:taskId,token})});
+    const j=await r.json();
+    if(j.code==='Success'&&j.file){
+      const src='/api/local/'+j.file;
+      $('#status').textContent='✅ 已恢复并保存到 output\\'+j.file;
+      $('#video').src=src;$('#video').style.display='block';if($('#closePreview'))$('#closePreview').style.display='inline-flex';
+      $('#dl').href=src;$('#dl').style.display='inline-block';$('#dl').setAttribute('download',j.file);
+      saveHist({t:new Date().toLocaleString(),m:'恢复任务',prompt:'(从任务ID恢复) '+taskId,res:'恢复',dur:'',file:j.file,url:'',cost:''});
+    }else if(j.status){
+      $('#status').textContent='任务状态：'+j.status+'（未完成，稍后再试）';
+    }else{
+      $('#status').innerHTML='<span class="err">恢复失败：'+esc(j.msg||j.code)+'</span>';
+    }
+  }catch(e){$('#status').innerHTML='<span class="err">'+esc(e.message)+'</span>';}
+}
+async function loadSrvTasks(){
+  try{
+    const j=await (await fetch('/api/tasks')).json();
+    const arr=(j.tasks||[]).slice(0,8);
+    const box=document.getElementById('srvTasks'); if(!box)return;
+    if(!arr.length){box.innerHTML='';return;}
+    box.innerHTML='<div style="display:flex;justify-content:flex-end;margin-bottom:6px">'
+      +'<button class="mini" onclick="clearSrvTasks()">🧹 清空服务器任务</button></div>'
+      +arr.map(x=>{
+      const d=x.ts?new Date(x.ts*1000).toLocaleString():'';
+      const st=x.saved?'<span class="b big">已自动保存</span>':(x.failed?'<span class="b err">失败</span>':'<span class="b">'+(x.status||'排队中')+'</span>');
+      const acts=x.saved
+        ? `<a class="dl" style="margin:0;padding:8px 12px" target="_blank" href="/api/local/${x.saved}">▶ 播放</a>
+           <a class="dl" style="margin:0;padding:8px 12px" download="${x.saved}" href="/api/local/${x.saved}">⬇ 下载</a>
+           <button class="mini" onclick="delSrvTask('${esc(x.task_id)}','${esc(x.saved||'')}')">🗑 删除</button>`
+        : `<button class="mini" onclick="recoverTask('${esc(x.task_id)}')">🔄 恢复</button>
+           <button class="mini" onclick="delSrvTask('${esc(x.task_id)}','')">🗑 删除</button>`;
+      return `<div class="histItem" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+        <div style="font-size:12.5px"><b>${esc(x.wf)}</b> <span style="color:var(--dim)">${esc(x.resolution||'')} · ${esc(String(x.duration||''))}s · ${esc(d)}</span> ${st}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">${acts}</div></div></div>`;}).join('');
+  }catch(_){}
+}
+async function delSrvTask(task,file){
+  const withFile=file?confirm('同时删除本地视频文件吗？\n确定=连文件一起删，取消=只删记录'):false;
+  if(file&&!confirm('确定删除这条任务记录吗？'))return;
+  await fetch('/api/task_delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:task,file:file,withFile:withFile})});
+  const h=JSON.parse(localStorage.getItem('h3hist')||'[]').filter(x=>x.task!==task);
+  localStorage.setItem('h3hist',JSON.stringify(h)); renderHist();
+  loadSrvTasks();
+}
+async function clearSrvTasks(){
+  const withFiles=confirm('清空服务器任务列表？\n确定=连本地文件一起删，取消=只清记录');
+  await fetch('/api/tasks_clear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({withFiles:withFiles})});
+  loadSrvTasks();
+}
+setInterval(loadSrvTasks, 15000);
+
+
+function delFile(file,i){
+  if(!confirm('删除本地文件 '+file+' ？'))return;
+  fetch('/api/file_delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file:file})})
+    .then(()=>{const h=JSON.parse(localStorage.getItem('h3hist')||'[]');if(h[i]){h[i].file='';h[i].url=h[i].url||'';localStorage.setItem('h3hist',JSON.stringify(h));}renderHist();});
+}
+function clearHist(){if(!confirm('清空本地历史记录？（不影响服务器任务与本地文件）'))return;localStorage.removeItem('h3hist');renderHist();}
+
+
+function toggleWrap(id,btn){
+  const el=document.getElementById(id); if(!el)return;
+  const hidden=el.style.display==='none';
+  el.style.display=hidden?'':'none';
+  if(btn)btn.textContent=hidden?'▾ 收起':'▸ 展开';
+  const st=JSON.parse(localStorage.getItem('h3fold')||'{}');
+  st[id]=hidden?'open':'closed';
+  localStorage.setItem('h3fold',JSON.stringify(st));
+}
+function restoreFolds(){
+  const st=JSON.parse(localStorage.getItem('h3fold')||'{}');
+  Object.keys(st).forEach(id=>{
+    if(st[id]==='closed'){
+      const el=document.getElementById(id); if(el)el.style.display='none';
+      const btn=document.querySelector('[onclick*="'+id+'"]'); if(btn)btn.textContent='▸ 展开';
+    }
+    if(st.all==='closed'){['srvWrap','histWrap'].forEach(k=>{const e=document.getElementById(k);if(e)e.style.display='none';});
+      const ab=document.getElementById('foldAllBtn'); if(ab)ab.textContent='▸ 全部展开';}
+  });
+}
+
+
+function toggleAll(btn){
+  const srv=document.getElementById('srvWrap'), hist=document.getElementById('histWrap');
+  const anyOpen=(srv&&srv.style.display!=='none')||(hist&&hist.style.display!=='none');
+  const hide=anyOpen;
+  [srv,hist].forEach(el=>{if(el)el.style.display=hide?'none':'';});
+  document.querySelectorAll('[onclick*="toggleWrap"]').forEach(b=>{b.textContent=hide?'▸ 展开':'▾ 收起';});
+  if(btn)btn.textContent=hide?'▸ 全部展开':'▾ 全部收起';
+  const st=JSON.parse(localStorage.getItem('h3fold')||'{}');
+  st.srvWrap=hide?'closed':'open'; st.histWrap=hide?'closed':'open'; st.all=hide?'closed':'open';
+  localStorage.setItem('h3fold',JSON.stringify(st));
+}
+
+
+function closePreview(){
+  const v=$('#video'), a=$('#audio');
+  if(v){v.pause&&v.pause();v.removeAttribute('src');v.load&&v.load();v.style.display='none';}
+  if(a){a.pause&&a.pause();a.removeAttribute('src');a.load&&a.load();a.style.display='none';}
+  $('#dl').style.display='none';
+  const c=document.getElementById('closePreview'); if(c)c.style.display='none';
+  $('#status').textContent='';
+}
+
+
+function resetForm(){
+  const pr=$('#prompt'); if(pr)pr.value='';
+  const du=$('#duration'); if(du)du.value=6;
+  const dv=$('#durVal'); if(dv)dv.textContent='6';
+  const st=$('#status'); if(st)st.textContent='';
+  closePreview();
+}
+function defaultCollapsed(){
+  if(localStorage.getItem('h3fold'))return;
+  ['srvWrap','histWrap'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+  const b=document.getElementById('foldAllBtn'); if(b)b.textContent='▸ 全部展开';
+  localStorage.setItem('h3fold',JSON.stringify({srvWrap:'closed',histWrap:'closed',all:'closed'}));
+}
+
+/* ================= 启动 ================= */
+cards(); sync(); renderHist(); restoreFolds(); defaultCollapsed(); resetForm();
+if($('#recBtn'))$('#recBtn').onclick=()=>recoverTask($('#recTask').value.trim());
+loadSrvTasks();
+clearPending();
+</script>
+</body>
+</html>
+
+
+

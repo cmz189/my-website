@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>登录 · 光幕 LUMEN ATELIER</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #06070b;
+    --panel: rgba(14, 17, 24, .88);
+    --line: rgba(255, 255, 255, .09);
+    --line-strong: rgba(255, 255, 255, .18);
+    --text: #f8fafc;
+    --muted: #8b94a3;
+    --gold: #d9b36a;
+    --gold-2: #f0d9a4;
+    --cyan: #67e8f9;
+  }
+  html, body { height: 100%; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 18px;
+    background:
+      radial-gradient(900px 500px at 18% 8%, rgba(217, 179, 106, .10), transparent 60%),
+      radial-gradient(800px 500px at 84% 18%, rgba(103, 232, 249, .08), transparent 62%),
+      radial-gradient(700px 500px at 50% 105%, rgba(120, 90, 220, .12), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Inter", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .bgGrid {
+    position: fixed; inset: 0; pointer-events: none; opacity: .5;
+    background-image:
+      linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 20%, transparent 75%);
+  }
+  .glow {
+    position: fixed; width: 520px; height: 520px; border-radius: 50%;
+    filter: blur(90px); pointer-events: none; opacity: .5;
+  }
+  .glow.a { left: -180px; top: -160px; background: rgba(217,179,106,.16); }
+  .glow.b { right: -200px; bottom: -180px; background: rgba(103,232,249,.12); }
+
+  .wrap { position: relative; width: 100%; max-width: 432px; z-index: 2; }
+  .brand { display: flex; align-items: center; gap: 14px; justify-content: center; margin-bottom: 22px; }
+  .mark {
+    width: 46px; height: 46px; border-radius: 14px; position: relative; flex: 0 0 auto;
+    background: linear-gradient(145deg, rgba(217,179,106,.22), rgba(103,232,249,.10));
+    border: 1px solid rgba(217,179,106,.45);
+    box-shadow: 0 0 22px rgba(217,179,106,.22), inset 0 0 14px rgba(255,255,255,.05);
+    display: grid; place-items: center;
+  }
+  .mark svg { width: 26px; height: 26px; display: block; }
+  .brandTxt strong { display: block; font-size: 19px; letter-spacing: .16em; font-weight: 700; }
+  .brandTxt strong em { font-style: normal; color: var(--gold); }
+  .brandTxt small { display: block; margin-top: 3px; font-size: 10px; letter-spacing: .34em; color: var(--muted); text-transform: uppercase; }
+
+  .card {
+    position: relative;
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(18,22,30,.94), rgba(10,12,18,.92));
+    box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06);
+    padding: 26px 26px 22px;
+    overflow: hidden;
+  }
+  .card::before {
+    content: ""; position: absolute; inset: -1px; border-radius: 22px; padding: 1px; pointer-events: none;
+    background: linear-gradient(120deg, rgba(217,179,106,.55), transparent 32%, transparent 68%, rgba(103,232,249,.4));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    opacity: .8;
+  }
+  .card::after {
+    content: ""; position: absolute; top: -40%; left: -30%; width: 46%; height: 180%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.06), transparent);
+    transform: rotate(18deg); animation: sweep 7s linear infinite; pointer-events: none;
+  }
+  @keyframes sweep { 0% { left: -60%; } 100% { left: 130%; } }
+
+  .tabs { display: flex; gap: 8px; padding: 5px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--line); margin-bottom: 22px; }
+  .tab {
+    flex: 1; height: 38px; border: 0; border-radius: 10px; background: transparent; color: var(--muted);
+    font-size: 14px; font-weight: 600; letter-spacing: .06em; cursor: pointer; transition: all .18s ease;
+    font-family: inherit;
+  }
+  .tab.on { color: #1b1608; background: linear-gradient(180deg, var(--gold-2), var(--gold)); box-shadow: 0 6px 20px rgba(217,179,106,.22); }
+  .tab:not(.on):hover { color: var(--text); }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; letter-spacing: .1em; color: var(--muted); margin-bottom: 7px; }
+  .field input {
+    width: 100%; height: 46px; padding: 0 14px; border-radius: 12px;
+    border: 1px solid var(--line); background: rgba(255,255,255,.035); color: var(--text);
+    font-size: 15px; font-family: inherit; outline: none; transition: border .16s ease, box-shadow .16s ease, background .16s ease;
+  }
+  .field input::placeholder { color: #5c6572; }
+  .field input:focus { border-color: rgba(217,179,106,.55); box-shadow: 0 0 0 3px rgba(217,179,106,.10); background: rgba(255,255,255,.05); }
+
+  .submit {
+    width: 100%; height: 48px; margin-top: 6px; border: 0; border-radius: 12px; cursor: pointer;
+    background: linear-gradient(180deg, var(--gold-2), var(--gold)); color: #1b1608;
+    font-size: 15px; font-weight: 700; letter-spacing: .12em; font-family: inherit;
+    box-shadow: 0 12px 30px rgba(217,179,106,.24); transition: transform .14s ease, box-shadow .14s ease, filter .14s ease;
+  }
+  .submit:hover { transform: translateY(-1px); box-shadow: 0 16px 36px rgba(217,179,106,.3); filter: brightness(1.03); }
+  .submit:active { transform: translateY(0); }
+  .submit[disabled] { opacity: .6; cursor: not-allowed; transform: none; }
+
+  .msg { min-height: 20px; margin-top: 12px; font-size: 13px; line-height: 1.5; color: #ff9b9b; }
+  .msg.ok { color: #7ee2b8; }
+  .hint { margin-top: 10px; font-size: 12px; line-height: 1.6; color: #7b8592; }
+  .hint b { color: var(--gold); font-weight: 600; }
+  .note { margin-top: 16px; padding: 10px 12px; border-radius: 11px; border: 1px dashed rgba(217,179,106,.3); background: rgba(217,179,106,.06); color: #cdb98b; font-size: 12.5px; line-height: 1.65; }
+  .note b { color: var(--gold-2); font-weight: 600; }
+  .hidden { display: none !important; }
+
+  .foot { margin-top: 18px; text-align: center; font-size: 11.5px; color: #626b78; letter-spacing: .05em; }
+  .foot b { color: #8b94a3; font-weight: 500; }
+  @media (max-width: 460px) {
+    .card { padding: 22px 18px 18px; border-radius: 18px; }
+    .brand { margin-bottom: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="bgGrid"></div>
+<div class="glow a"></div>
+<div class="glow b"></div>
+
+<div class="wrap">
+  <div class="brand">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="24" y2="24">
+            <stop offset="0" stop-color="#f0d9a4"/><stop offset="1" stop-color="#67e8f9"/>
+          </linearGradient>
+        </defs>
+        <path d="M12 2.6 21 12l-9 9.4L3 12l9-9.4Z" stroke="url(#lg)" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M12 6.4 17.2 12 12 17.6 6.8 12 12 6.4Z" fill="url(#lg)" opacity=".35"/>
+        <circle cx="12" cy="12" r="1.6" fill="url(#lg)"/>
+      </svg>
+    </div>
+    <div class="brandTxt">
+      <strong>光幕 <em>LUMEN</em></strong>
+      <small>ATELIER · 统一工作台</small>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tabs" role="tablist">
+      <button class="tab on" id="tabLogin" type="button">登 录</button>
+      <button class="tab" id="tabRegister" type="button">注 册</button>
+    </div>
+
+    <form id="formLogin" autocomplete="on">
+      <div class="field">
+        <label for="loginPhone">手机号</label>
+        <input id="loginPhone" name="phone" type="tel" inputmode="numeric" maxlength="11" placeholder="请输入 11 位手机号" autocomplete="username" />
+      </div>
+      <div class="field">
+        <label for="loginPass">密码</label>
+        <input id="loginPass" name="password" type="password" placeholder="请输入密码" autocomplete="current-password" />
+      </div>
+      <button class="submit" id="btnLogin" type="submit">进入工作台</button>
+    </form>
+
+    <form id="formRegister" class="hidden" autocomplete="on">
+      <div class="field">
+        <label for="regPhone">手机号</label>
+        <input id="regPhone" name="phone" type="tel" inputmode="numeric" maxlength="11" placeholder="请输入 11 位手机号" autocomplete="username" />
+      </div>
+      <div class="field">
+        <label for="regPass">设置密码（至少 6 位）</label>
+        <input id="regPass" name="password" type="password" placeholder="至少 6 位" autocomplete="new-password" />
+      </div>
+      <div class="field">
+        <label for="regPass2">确认密码</label>
+        <input id="regPass2" name="password2" type="password" placeholder="再输一次" autocomplete="new-password" />
+      </div>
+      <button class="submit" id="btnRegister" type="submit">注册并进入</button>
+    </form>
+
+    <div class="msg" id="msg"></div>
+    <div class="hint hidden" id="hint">首次使用：点上方 <b>「注册」</b>，用指定手机号设置密码后即可进入。已注册过就直接登录。</div>
+    <div class="note" id="note">正在读取注册状态…</div>
+  </div>
+
+  <div class="foot">登录后可进入 <b>提示词工坊 · 视频生成 · 对标拆解 · 拆解研究所</b></div>
+</div>
+
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var msg = $('#msg');
+  var cfg = null;
+  var view = new URLSearchParams(location.search).get('view') || location.hash.slice(1);
+  var destination = '/#' + (['prompt', 'gen', 'an', 'lab'].includes(view) ? view : 'prompt');
+
+  function show(text, ok) {
+    msg.textContent = text || '';
+    msg.className = 'msg' + (ok ? ' ok' : '');
+  }
+
+  function setBusy(btn, busy) {
+    btn.disabled = !!busy;
+    btn.textContent = busy ? '请稍候…' : btn.dataset.label;
+  }
+
+  $('#btnLogin').dataset.label = '进入工作台';
+  $('#btnRegister').dataset.label = '注册并进入';
+
+  fetch('/api/auth/config', { credentials: 'same-origin' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      cfg = j;
+      var el = $('#note');
+      if (j.openRegistration) {
+        el.innerHTML = '注册已开放：任何手机号都可以注册。';
+      } else if (j.allowedMasked && j.allowedMasked.length) {
+        el.innerHTML = '内测阶段：仅限 <b>' + j.allowedMasked.join('、') + '</b> 注册。其他号码暂未开放。';
+      } else {
+        el.textContent = '内测阶段：注册暂未开放。';
+      }
+    })
+    .catch(function () { $('#note').textContent = '内测阶段：仅限指定手机号注册。'; });
+
+  function switchTab(toRegister) {
+    $('#tabLogin').classList.toggle('on', !toRegister);
+    $('#tabRegister').classList.toggle('on', toRegister);
+    $('#formLogin').classList.toggle('hidden', toRegister);
+    $('#formRegister').classList.toggle('hidden', !toRegister);
+    $('#hint').classList.toggle('hidden', toRegister);
+    show('');
+    setTimeout(function () {
+      var input = toRegister ? $('#regPhone') : $('#loginPhone');
+      if (input) input.focus();
+    }, 30);
+  }
+  $('#tabLogin').addEventListener('click', function () { switchTab(false); });
+  $('#tabRegister').addEventListener('click', function () { switchTab(true); });
+
+  function post(url, data) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(data)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) throw new Error(j.error || ('请求失败（' + r.status + '）'));
+        return j;
+      });
+    });
+  }
+
+  $('#formLogin').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var phone = $('#loginPhone').value.trim();
+    var pass = $('#loginPass').value;
+    if (!/^1\d{10}$/.test(phone)) return show('请输入 11 位手机号');
+    if (!pass) return show('请输入密码');
+    var btn = $('#btnLogin');
+    setBusy(btn, true);
+    post('/api/auth/login', { phone: phone, password: pass })
+      .then(function () {
+        show('登录成功，正在进入…', true);
+        location.replace(destination);
+      })
+      .catch(function (err) { show(err.message); setBusy(btn, false); });
+  });
+
+  $('#formRegister').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var phone = $('#regPhone').value.trim();
+    var pass = $('#regPass').value;
+    var pass2 = $('#regPass2').value;
+    if (!/^1\d{10}$/.test(phone)) return show('请输入 11 位手机号');
+    if (pass.length < 6) return show('密码至少 6 位');
+    if (pass !== pass2) return show('两次输入的密码不一致');
+    var btn = $('#btnRegister');
+    setBusy(btn, true);
+    post('/api/auth/register', { phone: phone, password: pass })
+      .then(function () {
+        show('注册成功，正在进入…', true);
+        location.replace(destination);
+      })
+      .catch(function (err) { show(err.message); setBusy(btn, false); });
+  });
+
+  $('#loginPhone').focus();
+  $('#hint').classList.remove('hidden');
+})();
+</script>
+</body>
+</html>

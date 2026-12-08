@@ -1,0 +1,5 @@
+{
+  "allowedPhones": ["13800000000", "13900000000"],
+  "openRegistration": false,
+  "note": "复制为 auth.config.json 后，把号码改成允许登录的手机号；openRegistration=true 表示不限制"
+}
