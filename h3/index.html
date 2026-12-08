@@ -39,9 +39,11 @@
   .btn[href]:hover{transform:translateY(-2px);box-shadow:0 20px 48px -18px rgba(232,197,131,.9)}
   .btn[aria-disabled="true"]{opacity:.58;cursor:default}
   #state{font-size:12px;color:var(--dim);line-height:1.6}
-  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:44px}
-  .cell{border:1px solid var(--line);border-radius:16px;padding:18px 16px;
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:26px}
+  .cell{display:block;color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:16px;padding:18px 16px;
     background:linear-gradient(170deg,rgba(18,20,27,.9),rgba(8,9,13,.94))}
+  .cell[href]:hover,.cell:focus-visible{border-color:var(--gold)}
+  .cell b::after{content:' →';color:var(--gold)}
   .cell em{display:block;font-style:normal;font-size:10.5px;letter-spacing:.28em;color:var(--gold);margin-bottom:10px}
   .cell b{display:block;font-size:14px;margin-bottom:8px}
   .cell p{font-size:12px;line-height:1.8;color:var(--dim)}
@@ -64,17 +66,17 @@
   <main>
     <div class="eyebrow">LUMEN ATELIER · 光幕工作台</div>
     <h1>把一句想法，<br /><span>变成能发的短视频。</span></h1>
-    <p class="sub">不会写提示词、不会拆爆款、各平台语法又不一样——把这三件事，放进同一个工作台里解决。</p>
+    <p class="sub">选择下方功能，用你的工作台账号登录后即可进入。</p>
     <div class="cta">
       <a class="btn" id="enter" role="link" aria-disabled="true">进入工作台</a>
       <span id="state" role="status">正在检查线路…</span>
     </div>
-    <div class="grid">
-      <article class="cell"><em>01 · PROMPT</em><b>提示词工坊</b><p>选场景、填产品，自动补齐光影、运镜和口播，一次生成 H3 / 可灵 / 豆包三平台可用的中文提示词。</p></article>
-      <article class="cell"><em>02 · GENERATE</em><b>视频生成</b><p>接上 H3 接口直接出片，自动保存到本地；每条生成按能力与画质实时显示预计扣费。</p></article>
-      <article class="cell"><em>03 · DECONSTRUCT</em><b>对标拆解</b><p>上传一条对标视频，自动抽帧、切镜、逐镜写提示词，学的是结构，不是抄画面。</p></article>
-    </div>
-    <div class="how"><span>不会写 → 帮你写</span><span>不会拆 → 帮你拆</span><span>三平台 → 一次出齐</span></div>
+    <nav class="grid" aria-label="工作台功能">
+      <a class="cell" data-view="prompt" role="link" aria-disabled="true"><b>提示词工坊</b><p>输入想法，编译 H3、可灵和豆包三平台提示词。</p></a>
+      <a class="cell" data-view="gen" role="link" aria-disabled="true"><b>视频生成</b><p>选择模型，用自己的 H3 令牌提交生成，查看任务进度和成片。</p></a>
+      <a class="cell" data-view="an" role="link" aria-disabled="true"><b>对标拆解</b><p>上传视频，查看镜头切分、关键帧和拆解结果。</p></a>
+      <a class="cell" data-view="lab" role="link" aria-disabled="true"><b>拆解研究所</b><p>浏览展品，打开交互式结构展馆。</p></a>
+    </nav>
   </main>
   <footer>
     <span>固定入口 · 仅限指定手机号登录 · 生成与拆解在本机运行</span>
@@ -85,6 +87,7 @@
   const baked = "https://d8fa9af29c5b4ac7-123-139-42-212.serveousercontent.com";
   const enter = document.getElementById('enter');
   const state = document.getElementById('state');
+  const modules = document.querySelectorAll('.cell[data-view]');
 
   async function readResponse(url, format) {
     const controller = new AbortController();
@@ -117,13 +120,21 @@
       if (health && health.ok === true && health.app === 'H3-Studio') {
         enter.href = url;
         enter.removeAttribute('aria-disabled');
-        state.textContent = '线路在线 · 点「进入工作台」开始';
+        for (const module of modules) {
+          module.href = url + '/login?view=' + module.dataset.view;
+          module.removeAttribute('aria-disabled');
+        }
+        state.textContent = '线路在线 · 请选择下方功能';
         setTimeout(checkLine, 60000);
         return;
       }
     }
     enter.removeAttribute('href');
     enter.setAttribute('aria-disabled', 'true');
+    for (const module of modules) {
+      module.removeAttribute('href');
+      module.setAttribute('aria-disabled', 'true');
+    }
     state.textContent = '暂时无法连接工作台，15 秒后自动重试。';
     setTimeout(checkLine, 15000);
   }
